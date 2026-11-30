@@ -13,12 +13,12 @@ pub fn running(interrupted: bool, elapsed: Duration) -> bool {
 pub fn collect(
     seed: u64,
     corpus: &[shared::Entry],
-    mut keep_running: impl FnMut() -> bool,
+    mut keep_running: impl FnMut(&Report) -> bool,
     mut execute: impl FnMut(Case) -> Observation,
 ) -> Report {
     let mut report = Report::default();
     for entry in corpus {
-        if !keep_running() {
+        if !keep_running(&report) {
             return report;
         }
         let actual = execute(entry.case);
@@ -32,7 +32,7 @@ pub fn collect(
     }
     let mut sampler = cases::Random(seed ^ 0x87dc_a8ef_39e6_42b5);
     for index in 0.. {
-        if !keep_running() {
+        if !keep_running(&report) {
             break;
         }
         let case = cases::search_case(seed, index, corpus);
@@ -46,6 +46,7 @@ pub fn collect(
             continue;
         };
         counts.mismatched[rc][case.class] += 1;
+        report.first_mismatch[op].get_or_insert(kind);
         match kind {
             Mismatch::ValueOnly => counts.value_only += 1,
             Mismatch::StatusOnly => counts.status_only += 1,
@@ -81,7 +82,7 @@ mod tests {
         collect(
             seed,
             &shared::corpus(),
-            || remaining.next().is_some(),
+            |_| remaining.next().is_some(),
             execute,
         )
     }
@@ -116,7 +117,7 @@ mod tests {
         let results = collect(
             37,
             &corpus,
-            || calls.next().is_some(),
+            |_| calls.next().is_some(),
             |c| {
                 let mut actual = predict(c).0;
                 // All shared cases differ, then rotate through all three kinds per opcode.
@@ -144,6 +145,8 @@ mod tests {
                 (counts.value_only, counts.status_only, counts.both),
                 (22, 21, 21)
             );
+            // The first eight generated cases change only the value.
+            assert_eq!(results.first_mismatch[k], Some(Mismatch::ValueOnly));
             assert!(results.differences[k].iter().any(|d| d.index >= 32 * 8));
             for example in &results.differences[k] {
                 assert_eq!(example.case, cases::search_case(37, example.index, &corpus));

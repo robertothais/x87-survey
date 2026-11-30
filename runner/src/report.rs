@@ -45,6 +45,8 @@ pub struct Report {
     pub shared: Vec<SharedResult>,
     pub counts: [Counts; 8],
     pub differences: [Vec<Difference>; 8],
+    // The kind of each instruction's first generated mismatch, for the console.
+    pub first_mismatch: [Option<Mismatch>; 8],
 }
 
 fn hex(v: Extended) -> String {

@@ -3,6 +3,7 @@
 extern crate alloc;
 
 mod cases;
+mod console;
 mod cpu;
 mod report;
 mod result;
@@ -21,6 +22,7 @@ unsafe extern "C" {
     fn host_millis() -> u32;
     fn host_interrupted() -> i32;
     fn host_save(data: *const u8, len: usize) -> i32;
+    fn host_print(data: *const u8, len: usize);
 }
 
 struct Allocator;
@@ -60,10 +62,18 @@ fn panic(_: &PanicInfo) -> ! {
     unsafe { host_abort() }
 }
 
+fn print(text: &str) {
+    if !text.is_empty() {
+        unsafe { host_print(text.as_ptr(), text.len()) }
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn survey_run(seed: u64) -> i32 {
     let cpu = cpu::detect();
     let corpus = shared::corpus();
+    let mut screen = console::Console::new(corpus.len());
+    print(&console::header(&cpu));
     let start = unsafe { host_millis() };
     let elapsed = || Duration::from_millis(unsafe { host_millis() }.wrapping_sub(start).into());
     // BIOS and DOS clock reads are costly on the oldest machines.
@@ -71,19 +81,29 @@ pub extern "C" fn survey_run(seed: u64) -> i32 {
     let report = survey::collect(
         seed,
         &corpus,
-        || {
+        |report| {
             let poll = count == 0;
             count = count.wrapping_add(1);
-            !poll || survey::running(unsafe { host_interrupted() } != 0, elapsed())
+            if !poll {
+                return true;
+            }
+            let elapsed = elapsed();
+            print(&screen.update(report, elapsed));
+            survey::running(unsafe { host_interrupted() } != 0, elapsed)
         },
         x87::execute,
     );
+    let elapsed = elapsed();
     // DJGPP links the DOS build from a freestanding i586 Linux-format object.
     let build = if cfg!(target_os = "windows") {
         "windows-legacy-i586"
     } else {
         "dos-i586"
     };
-    let text = report.json(build, &cpu, seed, elapsed());
-    unsafe { host_save(text.as_ptr(), text.len()) }
+    let text = report.json(build, &cpu, seed, elapsed);
+    // Save before printing, so a problem with the console can't lose results.
+    let status = unsafe { host_save(text.as_ptr(), text.len()) };
+    print(&screen.summary(&report, elapsed));
+    print(&console::saved(&cpu, &report, status == 0));
+    status
 }

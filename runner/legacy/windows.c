@@ -16,6 +16,20 @@ static void message(const char *text) {
     WriteFile(GetStdHandle(STD_ERROR_HANDLE), text, lstrlenA(text), &written, NULL);
 }
 
+// The console expects CRLF line endings.
+void host_print(const char *text, size_t size) {
+    HANDLE out = GetStdHandle(STD_ERROR_HANDLE);
+    DWORD written;
+    size_t start = 0;
+    for (size_t i = 0; i < size; i++) {
+        if (text[i] != '\n') continue;
+        WriteFile(out, text + start, i - start, &written, NULL);
+        WriteFile(out, "\r\n", 2, &written, NULL);
+        start = i + 1;
+    }
+    WriteFile(out, text + start, size - start, &written, NULL);
+}
+
 int host_interrupted(void) { return stopped != 0; }
 uint32_t host_millis(void) { return GetTickCount(); }
 void *host_alloc(size_t size) { return HeapAlloc(GetProcessHeap(), 0, size); }
@@ -39,8 +53,5 @@ void survey_start(void) {
     uint64_t seed = ((uint64_t)clock.dwHighDateTime << 32) | clock.dwLowDateTime;
     seed ^= (uint64_t)counter.QuadPart ^ GetCurrentProcessId();
     if (!SetConsoleCtrlHandler(interrupt, TRUE)) ExitProcess(1);
-    message("Running x87-survey for up to 12 hours. Press Ctrl-C to finish early.\r\n");
-    int status = survey_run(seed);
-    message(status ? "Could not write results.jsn.\r\n" : "Saved results.jsn.\r\n");
-    ExitProcess(status);
+    ExitProcess(survey_run(seed));
 }

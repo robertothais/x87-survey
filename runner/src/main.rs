@@ -3,6 +3,7 @@
     allow(dead_code)
 )]
 mod cases;
+mod console;
 mod cpu;
 mod report;
 mod result;
@@ -18,10 +19,10 @@ mod survey;
 fn main() -> std::io::Result<()> {
     use std::collections::hash_map::RandomState;
     use std::hash::BuildHasher;
+    use std::io::Write;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Instant;
 
-    const RESULT_FILE: &str = "results.jsn";
     static STOP: AtomicBool = AtomicBool::new(false);
     extern "C" fn stop(_: i32) {
         STOP.store(true, Ordering::Relaxed);
@@ -32,43 +33,44 @@ fn main() -> std::io::Result<()> {
     if unsafe { signal(2, stop) } == usize::MAX {
         return Err(std::io::Error::last_os_error());
     }
+    let print = |text: &str| {
+        if text.is_empty() {
+            return;
+        }
+        let mut err = std::io::stderr().lock();
+        let _ = err.write_all(text.as_bytes());
+        let _ = err.flush();
+    };
     let cpu = host::detect();
     let seed = RandomState::new().hash_one(0u64);
     let corpus = shared::corpus();
+    let mut screen = console::Console::new(corpus.len());
+    print(&console::header(&cpu));
     let start = Instant::now();
-    eprintln!("Running x87-survey for up to 12 hours. Press Ctrl-C to finish early.");
     let results = survey::collect(
         seed,
         &corpus,
-        || survey::running(STOP.load(Ordering::Relaxed), start.elapsed()),
+        |report| {
+            let elapsed = start.elapsed();
+            print(&screen.update(report, elapsed));
+            survey::running(STOP.load(Ordering::Relaxed), elapsed)
+        },
         x87::execute,
     );
     let elapsed = start.elapsed();
-    std::fs::write(
-        RESULT_FILE,
+    // Save before printing, so a problem with the console can't lose results.
+    let saved = std::fs::write(
+        console::RESULT_FILE,
         results.json(
             &format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
             &cpu,
             seed,
             elapsed,
         ),
-    )?;
-    let matched = results
-        .shared
-        .iter()
-        .filter(|s| s.mismatch.is_none())
-        .count();
-    let comparisons: u64 = results
-        .counts
-        .iter()
-        .flat_map(|s| s.compared.iter().flatten())
-        .sum();
-    let mismatches: u64 = results.counts.iter().map(|s| s.total_mismatched()).sum();
-    eprintln!(
-        "Shared cases matching softfpu: {matched}/{}. Generated comparisons: {comparisons}, mismatches: {mismatches}. Saved {RESULT_FILE}.",
-        results.shared.len()
     );
-    Ok(())
+    print(&screen.summary(&results, elapsed));
+    print(&console::saved(&cpu, &results, saved.is_ok()));
+    saved
 }
 
 #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
