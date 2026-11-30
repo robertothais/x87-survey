@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why start with the Pentium? · x87 Survey</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <nav><a href="/">x87 Survey</a></nav>
+      <h1>Why start with the Pentium?</h1>
+      <p>
+        Intel introduced new algorithms for eight x87 transcendental
+        instructions with the original Pentium. Its manual describes how close
+        the answers should be to the mathematical values. Within those bounds,
+        two processors can round to different answers. Do they?
+      </p>
+      <p>
+        Intel describes the change in
+        <a href="https://cdrdv2-public.intel.com/671436/253665-sdm-vol-1.pdf"
+          >the processor manual</a
+        >, under “Transcendental Instruction Accuracy.” David Russinoff explains
+        how two answers near a rounding boundary can both be acceptable in
+        <a href="https://www.russinoff.com/papers/transcendentals.pdf"
+          >his 2007 paper on modeling these instructions</a
+        >.
+      </p>
+
+      <h2>Earlier work</h2>
+      <p>
+        In 2012, <a href="https://stackoverflow.com/users/fgrieu">fgrieu</a>
+        <a
+          href="https://stackoverflow.com/questions/13102167/do-fp-operations-give-exactly-the-same-result-on-various-x86-cpus"
+          >reported</a
+        >
+        testing x87 sine with a million pseudorandom inputs. A Pentium III and a
+        Core i7 produced matching hashes of their results. Two AMD processors
+        agreed with each other and gave a different hash from the Intel pair.
+      </p>
+      <p>
+        In 2025, Ken Shirriff
+        <a href="https://www.righto.com/2025/01/pentium-floating-point-ROM.html"
+          >read numerical constants</a
+        >
+        from photographs of a Pentium chip. Among them were coefficients for the
+        polynomials the chip used to approximate functions such as sine.
+      </p>
+      <p>
+        Those readings, Intel’s documentation, and measurements on hardware
+        helped reconstruct the calculations in software. Before
+        <a href="https://github.com/robertothais/softfpu">softfpu</a>’s Rust
+        implementation, the calculations were worked out and tested in C. That C
+        prototype matched one Intel processor across 13.93 billion instruction
+        executions. The survey uses softfpu to see whether other processors give
+        the same answers.
+      </p>
+
+      <h2>Comparing processors</h2>
+      <p>
+        Every run starts with the same 384 cases, so we can compare machines on
+        exactly the same inputs. Then it generates more cases from a fresh seed.
+        The test covers four rounding modes and checks both the result bits and
+        the relevant processor status flags.
+      </p>
+      <p>
+        If a Pentium and a newer chip disagree on the same input and settings,
+        that’s evidence the behavior changed. If both give the same answer and
+        softfpu gives another, the reconstruction deserves a closer look.
+        Matching answers tell us how the chips behaved on those inputs. How they
+        calculated them is a separate question.
+      </p>
+      <p><a href="/">Run the test or send a result</a></p>
+    </main>
+  </body>
+</html>

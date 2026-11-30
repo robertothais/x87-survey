@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "x87-survey",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-30",
+  "routes": [{ "pattern": "x87survey.org", "custom_domain": true }],
+  "assets": { "directory": "./public" },
+  "r2_buckets": [{ "binding": "RESULTS", "bucket_name": "x87-survey-results" }],
+}

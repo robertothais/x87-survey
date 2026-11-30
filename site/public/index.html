@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>x87 Survey</title>
+    <meta
+      name="description"
+      content="Do Intel processors still give the same x87 results as the original Pentium? Run the test on your machine and contribute a result."
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>x87 Survey</h1>
+      <p class="question">
+        Do Intel processors still give the same x87 results as the original
+        Pentium?
+      </p>
+      <p>
+        The survey tests eight floating-point instructions, including sine,
+        cosine, and logarithms. The test program compares your processor’s
+        answers with results from
+        <a href="https://github.com/robertothais/softfpu">softfpu</a>, a Rust
+        library that models x87 math.
+        <a href="/background">Why start with the Pentium?</a>
+      </p>
+
+      <h2>Which machines?</h2>
+      <p>
+        Any Intel PC from the original Pentium onward is welcome. We’re
+        especially interested in the original Pentium, Pentium MMX, Pentium Pro,
+        Pentium II, and recent Core Ultra machines. AMD machines are welcome for
+        comparison.
+      </p>
+
+      <h2>Run the test</h2>
+      <p>
+        Pick the download for your operating system and run it on physical
+        hardware.
+      </p>
+      <ul>
+        <li>
+          Linux:
+          <a
+            href="https://github.com/robertothais/x87-survey/releases/download/v0.1.3/x87-linux64"
+            >64-bit</a
+          >
+          or
+          <a
+            href="https://github.com/robertothais/x87-survey/releases/download/v0.1.3/x87-linux32"
+            >32-bit</a
+          >
+        </li>
+        <li>
+          Windows:
+          <a
+            href="https://github.com/robertothais/x87-survey/releases/download/v0.1.3/x87-survey.exe"
+            >Windows 10 and later</a
+          >
+          or
+          <a
+            href="https://github.com/robertothais/x87-survey/releases/download/v0.1.3/X87WIN.EXE"
+            >Windows 95 through 8.1</a
+          >
+        </li>
+        <li>
+          DOS:
+          <a
+            href="https://github.com/robertothais/x87-survey/releases/download/v0.1.3/X87DOS.EXE"
+            >X87DOS.EXE</a
+          >
+        </li>
+      </ul>
+      <p class="note">
+        <a href="https://github.com/robertothais/x87-survey/releases/tag/v0.1.3"
+          >Release 0.1.3 and SHA-256 checksums</a
+        >
+      </p>
+      <p>
+        On Linux, make the download executable before running it. For example,
+        with the 64-bit download, use <code>chmod +x x87-linux64</code> and then
+        <code>./x87-linux64</code>.
+      </p>
+      <p>
+        Leave it running as long as you like, up to 12 hours. Press
+        <kbd>Ctrl</kbd>+<kbd>C</kbd> to finish early. Either way, the test
+        writes <code>results.jsn</code> in the folder you ran it from.
+      </p>
+
+      <h2>Send your result</h2>
+      <p>Upload <code>results.jsn</code>. We’ll post the results here.</p>
+      <details>
+        <summary>What’s in the report?</summary>
+        <p>
+          The test runs offline. The report contains CPU details, including the
+          microcode revision when available, plus the software versions, run
+          length, random seed, and test results. You can open it in a text
+          editor before sending it.
+        </p>
+        <p>
+          We save submitted reports for analysis. Cloudflare handles the
+          connection and sees your IP address, but the survey doesn’t save it
+          with your report.
+          <a href="https://www.cloudflare.com/privacypolicy/"
+            >Cloudflare’s privacy policy</a
+          >
+        </p>
+      </details>
+      <form action="/submit" method="post" id="upload">
+        <label for="report">Results file</label>
+        <input type="file" id="report" name="report" required />
+        <button type="submit">Upload result</button>
+      </form>
+      <p id="status" role="status"></p>
+      <noscript><p>Enable JavaScript to upload a result.</p></noscript>
+    </main>
+    <footer class="note">
+      <span id="submission-count" hidden></span>
+      <a href="https://github.com/robertothais/x87-survey"
+        >Source code on GitHub</a
+      >
+    </footer>
+    <script type="module">
+      const form = document.querySelector("#upload");
+      const input = document.querySelector("#report");
+      const button = form.querySelector("button");
+      const status = document.querySelector("#status");
+
+      async function showSubmissionCount() {
+        try {
+          const response = await fetch("/submission-count");
+          if (!response.ok) return;
+
+          const { count } = await response.json();
+          const label = document.querySelector("#submission-count");
+          label.textContent = `${count.toLocaleString("en")} reports submitted`;
+          label.hidden = false;
+        } catch {
+          // Keep the count hidden if it can't be loaded.
+        }
+      }
+
+      showSubmissionCount();
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const file = input.files[0];
+        button.disabled = true;
+        input.disabled = true;
+        status.textContent = "Uploading…";
+        try {
+          const response = await fetch(form.action, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: file,
+          });
+          if (response.status === 201) {
+            form.hidden = true;
+            status.textContent = "Thanks! We’ve received your file.";
+          } else if (response.status === 400 || response.status === 413) {
+            status.textContent = await response.text();
+          } else {
+            status.textContent = "The upload didn’t finish. Please try again.";
+          }
+        } catch {
+          status.textContent =
+            "The upload didn’t finish. Check your connection and try again.";
+        } finally {
+          button.disabled = false;
+          input.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
