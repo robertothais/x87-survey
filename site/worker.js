@@ -32,11 +32,7 @@ function isSurveyReport(report) {
   );
 }
 
-async function submissionCount(request, bucket, ctx) {
-  const cacheKey = new Request(new URL("/submission-count", request.url));
-  const cached = await caches.default.match(cacheKey);
-  if (cached) return cached;
-
+async function submissionCount(bucket) {
   let count = 0;
   let cursor;
   do {
@@ -45,19 +41,14 @@ async function submissionCount(request, bucket, ctx) {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
 
-  const response = Response.json(
-    { count },
-    { headers: { "Cache-Control": "public, max-age=300" } },
-  );
-  ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
-  return response;
+  return Response.json({ count }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path === "/submission-count" && request.method === "GET") {
-      return submissionCount(request, env.RESULTS, ctx);
+      return submissionCount(env.RESULTS);
     }
     if (path !== "/submit") {
       return new Response("Page not found.", { status: 404 });

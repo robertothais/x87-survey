@@ -162,6 +162,7 @@
           if (response.status === 201) {
             form.hidden = true;
             status.textContent = "Thanks! We’ve received your file.";
+            showSubmissionCount();
           } else if (response.status === 400 || response.status === 413) {
             status.textContent = await response.text();
           } else {
