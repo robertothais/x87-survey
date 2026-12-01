@@ -68,7 +68,7 @@ jobs:
           tar -xjf djgpp-linux64-gcc1220.tar.bz2
           python3 -m venv dos-python
           dos-python/bin/pip install pyelftools==0.32
-          curl -fsSLo cws.zip https://www.delorie.com/pub/djgpp/current/v2misc/csdpmi7b.zip
+          curl -fsSLo cws.zip https://www.mirrorservice.org/sites/ftp.delorie.com/pub/djgpp/current/v2misc/csdpmi7b.zip
           echo 'deacda0488e1cdd7c4a9f32fab45662b34c0ed6b2d7d4d13bc07041b62004a8c  cws.zip' | sha256sum --check
           unzip -p cws.zip bin/CWSDSTUB.EXE > CWSDSTUB.EXE
           echo "$PWD/djgpp/bin" >> "$GITHUB_PATH"
