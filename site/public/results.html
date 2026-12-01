@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Results · x87 Survey</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <nav><a href="/">x87 Survey</a></nav>
+      <h1>Results</h1>
+
+      <section id="intel" hidden>
+        <h2>Intel</h2>
+        <div class="table"></div>
+      </section>
+
+      <section id="others" hidden>
+        <h2>Other processors</h2>
+        <div class="table"></div>
+      </section>
+
+      <p class="note" id="names" hidden>
+        <em
+          >* Older processors don’t report a product name, and some products
+          share the same family and model.</em
+        >
+      </p>
+      <p class="note" id="updated"></p>
+    </main>
+    <script type="module">
+      const compact = new Intl.NumberFormat("en", {
+        notation: "compact",
+        maximumSignificantDigits: 3,
+      });
+      const grouped = new Intl.NumberFormat("en");
+      const sum = (rows, field) =>
+        rows.reduce((total, row) => total + row[field], 0);
+      // A name that lists several products, explained by the note below the tables.
+      const shared = (name) => name.includes(" or ");
+
+      function percent(row) {
+        if (!row.differences) return "0%";
+        const share = (row.differences / row.tests) * 100;
+        if (share < 0.01) return "<0.01%";
+        return `${share.toFixed(share < 0.1 ? 2 : 1)}%`;
+      }
+
+      function table(section, rows, differences, total) {
+        const columns = [
+          [
+            "Processor",
+            (row) => (shared(row.name) ? `${row.name}*` : row.name),
+          ],
+          ["Family", (row) => row.family ?? "–", "num"],
+          ["Model", (row) => row.model ?? "–", "num"],
+          ["Stepping", (row) => row.stepping ?? "–", "num"],
+          ["Runs", (row) => grouped.format(row.runs), "num"],
+          ["Tests", (row) => compact.format(row.tests), "num"],
+          ["Differences", differences, "num"],
+        ];
+        const element = document.createElement("table");
+        const head = element.createTHead().insertRow();
+        for (const [title, , kind] of columns) {
+          const cell = document.createElement("th");
+          cell.textContent = title;
+          if (kind) cell.className = kind;
+          head.append(cell);
+        }
+        const addRow = (part, row) => {
+          const line = part.insertRow();
+          for (const [, value, kind] of columns) {
+            const cell = line.insertCell();
+            cell.textContent = value(row);
+            if (kind) cell.className = kind;
+          }
+        };
+        const body = element.createTBody();
+        for (const row of rows) addRow(body, row);
+        if (total) addRow(element.createTFoot(), total);
+        section.querySelector(".table").append(element);
+        section.hidden = false;
+      }
+
+      try {
+        const response = await fetch("/results.json");
+        if (!response.ok) throw new Error();
+        const { updated, cpus } = await response.json();
+        const intel = cpus.filter((row) => row.vendor === "GenuineIntel");
+        const others = cpus.filter((row) => row.vendor !== "GenuineIntel");
+
+        if (intel.length) {
+          const named = intel.map((row) => ({
+            ...row,
+            name: row.name.replace(/^Intel /, ""),
+          }));
+          const total = {
+            name: "Total",
+            family: "",
+            model: "",
+            stepping: "",
+            differences: sum(intel, "differences"),
+            tests: sum(intel, "tests"),
+            runs: sum(intel, "runs"),
+          };
+          table(
+            document.querySelector("#intel"),
+            named,
+            (row) => grouped.format(row.differences),
+            total,
+          );
+        }
+        if (others.length) {
+          table(document.querySelector("#others"), others, percent);
+        }
+        document.querySelector("#names").hidden = !cpus.some((row) =>
+          shared(row.name),
+        );
+        document.querySelector("#updated").textContent = `Updated ${new Date(
+          updated,
+        ).toLocaleString("en", {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        })} UTC.`;
+      } catch {
+        document.querySelector("#updated").textContent =
+          "Results aren’t available right now.";
+      }
+    </script>
+  </body>
+</html>

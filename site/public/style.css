@@ -83,3 +83,76 @@ button {
 #status:empty {
   margin: 0;
 }
+
+.table {
+  overflow-x: auto;
+  margin-bottom: 1.5rem;
+}
+
+table {
+  width: 100%;
+  min-width: 36rem;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+/* Shared column widths keep the results tables aligned with each other. */
+.table th:nth-child(2),
+.table th:nth-child(3) {
+  width: 4rem;
+}
+
+.table th:nth-child(4) {
+  width: 5rem;
+}
+
+.table th:nth-child(5) {
+  width: 3.5rem;
+}
+
+.table th:nth-child(6) {
+  width: 4.5rem;
+}
+
+.table th:nth-child(7) {
+  width: 6.5rem;
+}
+
+th,
+td {
+  padding: 0.3rem 0.6rem 0.3rem 0;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+  vertical-align: top;
+}
+
+th {
+  font-weight: normal;
+  font-style: italic;
+}
+
+tfoot td {
+  font-weight: bold;
+  border-bottom: none;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* On narrow screens, keep each row on one line and let the table scroll. */
+@media (max-width: 40rem) {
+  table {
+    width: auto;
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  th,
+  td {
+    white-space: nowrap;
+  }
+}
