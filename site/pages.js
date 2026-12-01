@@ -1,4 +1,4 @@
-// The front page and the results page, filled in by the Worker.
+import { vendorName } from "./names.js";
 import { countReports, summaryKey } from "./summary.js";
 
 const compact = new Intl.NumberFormat("en", {
@@ -18,8 +18,6 @@ function percent(row) {
   return `${share.toFixed(share < 0.1 ? 2 : 1)}%`;
 }
 
-// Builds a results table. Every value is escaped, since processor names come
-// from uploaded reports.
 function resultsTable(rows, differences, total) {
   const columns = [
     ["Processor", (row) => row.name ?? "–"],
@@ -42,7 +40,6 @@ function resultsTable(rows, differences, total) {
   );
 }
 
-// Pages filled in from R2 change with every upload, so they aren't cached.
 function uncached(response) {
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");
@@ -50,7 +47,6 @@ function uncached(response) {
   return new Response(response.body, { status: response.status, headers });
 }
 
-// The front page with the current number of reports.
 export async function frontPage(request, env) {
   const page = await env.ASSETS.fetch(request);
   let count;
@@ -68,7 +64,6 @@ export async function frontPage(request, env) {
   return uncached(rewriter.transform(page));
 }
 
-// The results page with the tables from the hourly summary.
 export async function resultsPage(request, env) {
   const page = await env.ASSETS.fetch(new URL("/results", request.url));
   const rewriter = new HTMLRewriter();
@@ -104,15 +99,8 @@ export async function resultsPage(request, env) {
 
   const sum = (rows, field) =>
     rows.reduce((total, row) => total + row[field], 0);
-  // The Intel heading already says Intel.
-  const intel = summary.processors
-    .filter((row) => row.vendor === "GenuineIntel")
-    .map((row) => ({
-      ...row,
-      name: row.name.replace(/^Intel( |$)/, "") || null,
-    }));
-  const others = summary.processors.filter(
-    (row) => row.vendor !== "GenuineIntel",
+  const intel = summary.processors.filter(
+    (row) => row.vendor === "GenuineIntel",
   );
   if (intel.length) {
     const total = {
@@ -128,7 +116,26 @@ export async function resultsPage(request, env) {
       resultsTable(intel, (row) => grouped.format(row.differences), total),
     );
   }
-  if (others.length) show("#others", resultsTable(others, percent));
+  const others = Map.groupBy(
+    summary.processors.filter((row) => row.vendor !== "GenuineIntel"),
+    (row) => vendorName(row.vendor),
+  );
+  const headings = [...others.keys()].sort(
+    (a, b) =>
+      (a === vendorName("")) - (b === vendorName("")) || a.localeCompare(b),
+  );
+  if (headings.length) {
+    const sections = headings.map(
+      (heading) =>
+        `<section><h2>${escapeHtml(heading)}</h2>` +
+        `<div class="table">${resultsTable(others.get(heading), percent)}</div></section>`,
+    );
+    rewriter.on("#others", {
+      element(element) {
+        element.setInnerContent(sections.join(""), { html: true });
+      },
+    });
+  }
   const time = new Date(summary.updated).toLocaleString("en", {
     dateStyle: "medium",
     timeStyle: "short",

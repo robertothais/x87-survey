@@ -1,4 +1,3 @@
-// The hourly summary of all reports, and the report count.
 import { coreOf, cpuName } from "./names.js";
 import { instructions, isSurveyReport } from "./report.js";
 
@@ -15,8 +14,6 @@ export async function countReports(bucket) {
 
 export const summaryKey = "summary/results.json";
 
-// Adds a report to its processor's row. Tests and differences include the
-// shared reference cases.
 function addReport(rows, report) {
   const cpu = report.run.cpu;
   const [core, year] = coreOf(cpu);
@@ -46,8 +43,6 @@ function addReport(rows, report) {
   rows.set(id, row);
 }
 
-// Writes one row per processor. Leaves out translated runs and counts a file
-// uploaded more than once once.
 export async function writeSummary(bucket) {
   const rows = new Map();
   const files = new Set();
@@ -56,7 +51,6 @@ export async function writeSummary(bucket) {
     const page = await bucket.list({ cursor });
     for (const { key } of page.objects) {
       if (!key.endsWith(".jsn")) continue;
-      // Skip a report that can't be read or summed.
       let text;
       let report;
       try {
@@ -86,7 +80,6 @@ export async function writeSummary(bucket) {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
 
-  // Oldest core first; unknown cores and years last.
   const rank = (row) => (row.core === null ? 2 : row.year === null ? 1 : 0);
   const processors = [...rows.values()].sort(
     (a, b) =>

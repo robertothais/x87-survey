@@ -9,7 +9,6 @@ async function submissionCount(bucket) {
   return Response.json({ count }, { headers: { "Cache-Control": "no-store" } });
 }
 
-// Stores an uploaded report under a new name.
 async function submit(request, env) {
   if (
     request.headers.get("Content-Type")?.split(";")[0] !== "application/json"

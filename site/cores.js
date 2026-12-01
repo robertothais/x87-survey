@@ -4,7 +4,7 @@
 // Intel's hybrid chips. Sources: Linux, Intel AP-485 and ARK, AMD publication
 // 20734 and revision guides, InstLatx64 CPUID dumps, and Wikipedia for older
 // release dates. A null year has no source.
-export const cores = {
+const byVendor = {
   GenuineIntel: {
     "5/1": ["P5", 1993],
     "5/2": ["P54C", 1994],
@@ -13,7 +13,7 @@ export const cores = {
     "6/1": ["P6", 1995],
     "6/3": ["Klamath", 1997],
     "6/5": ["Deschutes", 1998],
-    "6/6": ["Mendocino", 1998],
+    "6/6": ["P6", 1998],
     "6/7": ["Katmai", 1999],
     "6/8": ["Coppermine", 1999],
     "6/9": ["Banias", 2003],
@@ -237,3 +237,10 @@ export const cores = {
     "15/2": ["Efficeon", 2003],
   },
 };
+
+export const cores = new Map(
+  Object.entries(byVendor).map(([vendor, models]) => [
+    vendor,
+    new Map(Object.entries(models)),
+  ]),
+);

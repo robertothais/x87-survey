@@ -1,135 +1,136 @@
-// Processor names and cores from a report's CPUID fields.
 import { cores } from "./cores.js";
 
-// Names for processors without a brand string. Models shared by several
-// product lines are left out; the brand index or cache size names those.
-const legacyNames = {
-  GenuineIntel: {
-    "5/0": "Pentium",
-    "5/1": "Pentium",
-    "5/2": "Pentium",
-    "5/3": "Pentium OverDrive",
-    "5/4": "Pentium MMX",
-    "5/7": "Mobile Pentium",
-    "5/8": "Mobile Pentium MMX",
-    "6/1": "Pentium Pro",
-    "6/3": "Pentium II",
-    "6/7": "Pentium III",
-    "6/10": "Pentium III Xeon",
-  },
-  AuthenticAMD: {
-    "4/3": "Am486",
-    "4/7": "Am486",
-    "4/8": "Am486",
-    "4/9": "Am486",
-    "4/14": "Am5x86",
-    "4/15": "Am5x86",
-  },
-};
+const familyModel = (cpu) => `${cpu.family}/${cpu.model}`;
 
-// Brand index values from CPUID leaf 1, EBX bits 7-0, defined from the
-// Pentium III, model 8 (Intel AP-485, Table 9).
-const brandIndexes = {
-  1: "Celeron",
-  2: "Pentium III",
-  3: "Pentium III Xeon",
-  4: "Pentium III",
-  6: "Mobile Pentium III-M",
-  7: "Mobile Celeron",
-};
+const table = (entries) => new Map(Object.entries(entries));
 
-// L2 sizes in KB of the CPUID leaf 2 descriptors, as in runner/src/cpu.rs.
-const l2Sizes = {
-  0x40: 0,
-  0x39: 128,
-  0x3b: 128,
-  0x41: 128,
-  0x79: 128,
-  0x3a: 192,
-  0x21: 256,
-  0x3c: 256,
-  0x3f: 256,
-  0x42: 256,
-  0x7a: 256,
-  0x82: 256,
-  0x3d: 384,
-  0x3e: 512,
-  0x43: 512,
-  0x7b: 512,
-  0x7f: 512,
-  0x80: 512,
-  0x83: 512,
-  0x86: 512,
-  0x44: 1024,
-  0x78: 1024,
-  0x7c: 1024,
-  0x84: 1024,
-  0x87: 1024,
-  0x45: 2048,
-  0x7d: 2048,
-  0x85: 2048,
-  0x48: 3072,
-  0x4e: 6144,
-};
+const invert = (groups) =>
+  new Map(
+    Object.entries(groups).flatMap(([value, keys]) =>
+      keys.map((key) => [key, value]),
+    ),
+  );
 
-// The L2 size from CPUID leaf 2, or undefined when no descriptor gives one.
-function l2Size(descriptors) {
-  let l2;
-  descriptors.forEach((hex, i) => {
-    const register = parseInt(hex, 16);
-    if (register >>> 31) return;
-    // The low byte of EAX is the iteration count, not a descriptor.
-    for (let byte = i === 0 ? 1 : 0; byte < 4; byte++) {
-      const size = l2Sizes[(register >>> (8 * byte)) & 0xff];
-      if (size !== undefined) l2 = Math.max(l2 ?? 0, size);
-    }
-  });
-  return l2;
-}
-
-// Names an Intel processor without a brand string from the brand index, then
-// the L2 size, then family and model, following Intel AP-485, section 3.2.
-function intelName({
-  family,
-  model,
-  stepping,
-  processor_info,
-  cache_descriptors,
-}) {
-  if (family === 4) return "486";
-  // Steppings 0 and 5 of model 6 are Mendocino Celerons.
-  if (family === 6 && model === 6 && (stepping === 0 || stepping === 5))
-    return "Celeron";
-  if (processor_info && family === 6 && model >= 8) {
-    const index = parseInt(processor_info[1], 16) & 0xff;
-    if (index === 3 && model === 11 && stepping === 1) return "Celeron";
-    if (brandIndexes[index]) return brandIndexes[index];
-  }
-  const l2 = cache_descriptors ? l2Size(cache_descriptors) : undefined;
-  if (l2 !== undefined && family === 6) {
-    if (model === 5 && l2 === 0) return "Celeron";
-    if (model === 5 && l2 >= 1024) return "Pentium II Xeon";
-    if (model === 5) return "Pentium II";
-    if (model === 6 && l2 === 128) return "Celeron";
-    if (model === 6 && l2 === 256) return "Mobile Pentium II";
-    if (model === 7 && l2 >= 1024) return "Pentium III Xeon";
-    if (model === 8 && l2 === 128) return "Celeron";
-    if (model === 8 && l2 >= 256) return "Pentium III";
-  }
-  return legacyNames.GenuineIntel[`${family}/${model}`];
-}
-
-const vendors = {
+const vendorNames = table({
   GenuineIntel: "Intel",
   AuthenticAMD: "AMD",
   CyrixInstead: "Cyrix",
   CentaurHauls: "Centaur",
   RiseRiseRise: "Rise",
-};
+  "Geode by NSC": "National Semiconductor",
+  GenuineTMx86: "Transmeta",
+});
 
-// Brand strings the rules below would mangle, in lowercase. The AMD names
-// follow AMD publication 20734, Table 6.
-const brandNames = {
+export function vendorName(vendor) {
+  if (!vendor) return "Without CPUID";
+  return vendorNames.get(vendor) ?? vendor;
+}
+
+// Models sold under several names are left out.
+const familyModelNames = table({
+  GenuineIntel: invert({
+    Pentium: ["5/0", "5/1", "5/2"],
+    "Pentium OverDrive": ["5/3"],
+    "Pentium MMX": ["5/4"],
+    "Mobile Pentium": ["5/7"],
+    "Mobile Pentium MMX": ["5/8"],
+    "Pentium Pro": ["6/1"],
+    "Pentium II": ["6/3"],
+    "Pentium III Xeon": ["6/10"],
+  }),
+  AuthenticAMD: invert({
+    // 4/8 and 4/9 are also the Am5x86-150 (AMD publication 19720, Table 3-3).
+    Am486: ["4/3", "4/7"],
+    Am5x86: ["4/14", "4/15"],
+  }),
+});
+
+// Brand index values from CPUID leaf 1, EBX bits 7-0, defined from the
+// Pentium III, model 8 (Intel AP-485, Table 9).
+const brandIndexes = new Map([
+  [1, "Celeron"],
+  [2, "Pentium III"],
+  [3, "Pentium III Xeon"],
+  [4, "Pentium III"],
+  [6, "Mobile Pentium III-M"],
+  [7, "Mobile Celeron"],
+]);
+
+// L2 sizes in KB of the CPUID leaf 2 descriptors, as in runner/src/cpu.rs.
+const l2Sizes = invert({
+  0: [0x40],
+  128: [0x39, 0x3b, 0x41, 0x79],
+  192: [0x3a],
+  256: [0x21, 0x3c, 0x3f, 0x42, 0x7a, 0x82],
+  384: [0x3d],
+  512: [0x3e, 0x43, 0x7b, 0x7f, 0x80, 0x83, 0x86],
+  1024: [0x44, 0x78, 0x7c, 0x84, 0x87],
+  2048: [0x45, 0x7d, 0x85],
+  3072: [0x48],
+  6144: [0x4e],
+});
+
+// In leaf 2, a register with bit 31 set holds no descriptors, and the low byte
+// of EAX is a count.
+function l2Size(registers) {
+  let largest;
+  registers.forEach((hex, i) => {
+    const register = parseInt(hex, 16);
+    if (register >>> 31) return;
+    for (let byte = i === 0 ? 1 : 0; byte < 4; byte++) {
+      const size = l2Sizes.get((register >>> (8 * byte)) & 0xff);
+      if (size !== undefined) largest = Math.max(largest ?? 0, Number(size));
+    }
+  });
+  return largest;
+}
+
+// Family 6 models sold under several names, told apart by L2 size.
+function cacheName(model, l2) {
+  switch (model) {
+    case 5:
+      if (l2 === 0) return "Celeron";
+      if (l2 >= 1024) return "Pentium II Xeon";
+      break;
+    // Steppings Ah-Fh, where no desktop Celeron is (Intel 243748) and every Mobile
+    // Celeron has 128K (Intel 244444).
+    case 6:
+      if (l2 === 128) return "Mobile Celeron";
+      if (l2 === 256) return "Mobile Pentium II";
+      break;
+    case 7:
+      if (l2 >= 1024) return "Pentium III Xeon";
+      break;
+    case 8:
+      if (l2 === 128) return "Celeron";
+      break;
+  }
+}
+
+// Intel AP-485, section 3.2.
+function intelName(cpu) {
+  const { family, model, stepping, processor_info, cache_descriptors } = cpu;
+  if (family === 4) return "486";
+  // Family 6, model 6 below stepping Ah is a Celeron (Intel Mobile Pentium II
+  // datasheet, section 2.4).
+  if (family === 6 && model === 6 && stepping < 0xa) return "Celeron";
+  if (family === 6 && model >= 8 && processor_info) {
+    const index = parseInt(processor_info[1], 16) & 0xff;
+    // Index 3 on model 11, stepping 1 is a Celeron (AP-485, Table 9).
+    if (index === 3 && model === 11 && stepping === 1) return "Celeron";
+    const brand = brandIndexes.get(index);
+    if (brand) return brand;
+  }
+  const l2 = cache_descriptors ? l2Size(cache_descriptors) : undefined;
+  if (family === 6 && l2 !== undefined) {
+    const name = cacheName(model, l2);
+    if (name) return name;
+  }
+  return familyModelNames.get("GenuineIntel").get(familyModel(cpu));
+}
+
+// The AMD names follow AMD publication 20734, Table 6.
+const brandNames = table({
   "amd-k6tm w/ multimedia extensions": "AMD-K6",
   "amd-k6(tm) w/ multimedia extensions": "AMD-K6",
   "amd-k6(tm) 3d processor": "AMD-K6-2",
@@ -140,46 +141,46 @@ const brandNames = {
     "Geode Integrated Processor by National Semi",
   "geode(tm) integrated processor by amd pcs":
     "Geode Integrated Processor by AMD PCS",
-};
+});
 
-// Shortens a brand string to the product name: drops trademark marks, the
-// word CPU, the clock speed, and phrases such as "6-Core Processor".
 function brandName(brand) {
-  const known = brandNames[brand.trim().toLowerCase()];
+  const known = brandNames.get(brand.trim().toLowerCase());
   if (known) return known;
-  return (
-    brand
-      .replace(/\((R|TM)\)/gi, "")
-      // Clock speeds: everything from "@", "(… GHz …)", or a bare "2.80GHz".
-      .replace(/@.*$|\([^)]*[GM]Hz[^)]*\)|[\d.]+\s*[GM]Hz/gi, "")
-      .replace(/\bCPU\b/g, "")
-      .replace(/\s(\d+-Core|Dual[- ]Core|Quad[- ]Core)?\s*Processor\b/gi, "")
-      .replace(/\s+/g, " ")
-      .trim()
-  );
+  return brand
+    .replace(/\((R|TM)\)/gi, "")
+    .replace(/@.*$|\([^)]*[GM]Hz[^)]*\)|[\d.]+\s*[GM]Hz/gi, "")
+    .replace(/\bCPU\b/g, "")
+    .replace(
+      /\s(?:(?:with|w\/|\+)\s+(?:AMD\s+)?Radeon\b|Radeon\s+R\d+E?$|(?:Radeon\s+)?R\d+E?,).*$/i,
+      "",
+    )
+    .replace(/\s(\d+-Core|Dual[- ]Core|Quad[- ]Core)?\s*Processor\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function cpuName(cpu) {
-  if (cpu.brand) return brandName(cpu.brand);
-  if (!cpu.vendor) return "CPUID unavailable";
-  const vendor = vendors[cpu.vendor] ?? cpu.vendor;
-  const name =
-    cpu.vendor === "GenuineIntel"
-      ? intelName(cpu)
-      : legacyNames[cpu.vendor]?.[`${cpu.family}/${cpu.model}`];
-  return name ? `${vendor} ${name}` : vendor;
+  if (!cpu.brand?.trim()) {
+    const name =
+      cpu.vendor === "GenuineIntel"
+        ? intelName(cpu)
+        : familyModelNames.get(cpu.vendor)?.get(familyModel(cpu));
+    return name ?? null;
+  }
+  const name = brandName(cpu.brand);
+  const vendor = vendorName(cpu.vendor);
+  if (name.startsWith(`${vendor} `)) return name.slice(vendor.length + 1);
+  return name && name !== vendor ? name : null;
 }
 
-// The core and the year its model first shipped. Intel 6/6 is Mendocino at
-// steppings 0 and 5 and Dixon at steppings Ah-Fh (Intel's Celeron and Mobile
-// Pentium II specification updates), otherwise just P6.
+// Intel family 6, model 6 is the desktop Celeron at steppings 0 and 5 (Intel
+// 243748) and the Mobile Celeron and Mobile Pentium II at Ah-Fh (Intel 244444,
+// Mobile Pentium II datasheet). The desktop Celeron is the Mendocino die; both
+// mobile parts are Dixon (Microprocessor Report, January 25, 1999).
 export function coreOf(cpu) {
-  const entry = cores[cpu.vendor]?.[`${cpu.family}/${cpu.model}`];
-  if (!entry) return [null, null];
-  if (cpu.vendor === "GenuineIntel" && cpu.family === 6 && cpu.model === 6) {
+  if (cpu.vendor === "GenuineIntel" && familyModel(cpu) === "6/6") {
     if (cpu.stepping === 0 || cpu.stepping === 5) return ["Mendocino", 1998];
     if (cpu.stepping >= 0xa) return ["Dixon", 1999];
-    return ["P6", entry[1]];
   }
-  return entry;
+  return cores.get(cpu.vendor)?.get(familyModel(cpu)) ?? [null, null];
 }
