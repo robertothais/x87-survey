@@ -21,11 +21,6 @@ const vendorNames = table({
   GenuineTMx86: "Transmeta",
 });
 
-export function vendorName(vendor) {
-  if (!vendor) return "Without CPUID";
-  return vendorNames.get(vendor) ?? vendor;
-}
-
 // Models sold under several names are left out.
 const familyModelNames = table({
   GenuineIntel: invert({
@@ -160,17 +155,14 @@ function brandName(brand) {
 }
 
 export function cpuName(cpu) {
-  if (!cpu.brand?.trim()) {
-    const name =
-      cpu.vendor === "GenuineIntel"
-        ? intelName(cpu)
-        : familyModelNames.get(cpu.vendor)?.get(familyModel(cpu));
-    return name ?? null;
-  }
-  const name = brandName(cpu.brand);
-  const vendor = vendorName(cpu.vendor);
-  if (name.startsWith(`${vendor} `)) return name.slice(vendor.length + 1);
-  return name && name !== vendor ? name : null;
+  if (cpu.brand?.trim()) return brandName(cpu.brand) || null;
+  if (!cpu.vendor) return "CPUID unavailable";
+  const vendor = vendorNames.get(cpu.vendor) ?? cpu.vendor;
+  const name =
+    cpu.vendor === "GenuineIntel"
+      ? intelName(cpu)
+      : familyModelNames.get(cpu.vendor)?.get(familyModel(cpu));
+  return name ? `${vendor} ${name}` : vendor;
 }
 
 // Intel family 6, model 6 is the desktop Celeron at steppings 0 and 5 (Intel

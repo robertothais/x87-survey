@@ -1,4 +1,3 @@
-import { vendorName } from "./names.js";
 import { countReports, summaryKey } from "./summary.js";
 
 const compact = new Intl.NumberFormat("en", {
@@ -99,8 +98,17 @@ export async function resultsPage(request, env) {
 
   const sum = (rows, field) =>
     rows.reduce((total, row) => total + row[field], 0);
-  const intel = summary.processors.filter(
-    (row) => row.vendor === "GenuineIntel",
+  const byVendor = (vendor, prefix) =>
+    summary.processors
+      .filter((row) => row.vendor === vendor)
+      .map((row) => ({
+        ...row,
+        name: row.name?.replace(new RegExp(`^${prefix}( |$)`), "") || null,
+      }));
+  const intel = byVendor("GenuineIntel", "Intel");
+  const amd = byVendor("AuthenticAMD", "AMD");
+  const others = summary.processors.filter(
+    (row) => row.vendor !== "GenuineIntel" && row.vendor !== "AuthenticAMD",
   );
   if (intel.length) {
     const total = {
@@ -116,26 +124,8 @@ export async function resultsPage(request, env) {
       resultsTable(intel, (row) => grouped.format(row.differences), total),
     );
   }
-  const others = Map.groupBy(
-    summary.processors.filter((row) => row.vendor !== "GenuineIntel"),
-    (row) => vendorName(row.vendor),
-  );
-  const headings = [...others.keys()].sort(
-    (a, b) =>
-      (a === vendorName("")) - (b === vendorName("")) || a.localeCompare(b),
-  );
-  if (headings.length) {
-    const sections = headings.map(
-      (heading) =>
-        `<section><h2>${escapeHtml(heading)}</h2>` +
-        `<div class="table">${resultsTable(others.get(heading), percent)}</div></section>`,
-    );
-    rewriter.on("#others", {
-      element(element) {
-        element.setInnerContent(sections.join(""), { html: true });
-      },
-    });
-  }
+  if (amd.length) show("#amd", resultsTable(amd, percent));
+  if (others.length) show("#others", resultsTable(others, percent));
   const time = new Date(summary.updated).toLocaleString("en", {
     dateStyle: "medium",
     timeStyle: "short",
