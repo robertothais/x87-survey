@@ -9,6 +9,8 @@ pub struct Cpu {
     pub brand: Option<String>,
     pub microcode: Option<String>,
     pub virtualization: Option<&'static str>,
+    // CPUID leaf 2 as EAX, EBX, ECX and EDX, when the CPU reports it.
+    pub cache_descriptors: Option<[u32; 4]>,
     // Shown on screen only; the report keeps the raw CPUID values.
     pub legacy_name: Option<&'static str>,
 }
@@ -200,12 +202,11 @@ pub fn detect() -> Cpu {
                 .to_owned()
         })
         .filter(|b| !b.is_empty());
-    let l2 = (info.eax >= 2)
-        .then(|| {
-            let r = __cpuid(2);
-            l2_from_descriptors([r.eax, r.ebx, r.ecx, r.edx])
-        })
-        .flatten();
+    let cache_descriptors = (info.eax >= 2).then(|| {
+        let r = __cpuid(2);
+        [r.eax, r.ebx, r.ecx, r.edx]
+    });
+    let l2 = cache_descriptors.and_then(l2_from_descriptors);
     let virtualization = sig
         .is_some_and(|r| r.ecx >> 31 != 0)
         .then_some("hypervisor detected");
@@ -218,6 +219,7 @@ pub fn detect() -> Cpu {
         brand,
         microcode: None,
         virtualization,
+        cache_descriptors,
     }
 }
 

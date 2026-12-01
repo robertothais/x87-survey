@@ -84,7 +84,7 @@ fn observation(out: &mut impl Write, r: Observation) -> fmt::Result {
 fn cpu_json(out: &mut impl Write, c: &Cpu) -> fmt::Result {
     write!(
         out,
-        r#"{{"vendor":{},"family":{},"model":{},"stepping":{},"brand":{},"microcode":{},"virtualization":{}}}"#,
+        r#"{{"vendor":{},"family":{},"model":{},"stepping":{},"brand":{},"microcode":{},"virtualization":{},"cache_descriptors":"#,
         json_string(&c.vendor),
         c.family,
         c.model,
@@ -92,7 +92,11 @@ fn cpu_json(out: &mut impl Write, c: &Cpu) -> fmt::Result {
         optional(c.brand.as_deref()),
         optional(c.microcode.as_deref()),
         json_string(c.virtualization.unwrap_or("unknown"))
-    )
+    )?;
+    match c.cache_descriptors {
+        Some([a, b, c, d]) => write!(out, r#"["{a:08x}","{b:08x}","{c:08x}","{d:08x}"]}}"#),
+        None => write!(out, "null}}"),
+    }
 }
 
 fn counts_json(out: &mut impl Write, op: Op, counts: &Counts) -> fmt::Result {
@@ -199,5 +203,22 @@ mod tests {
             }),
             "3fff8000000000000001"
         );
+    }
+
+    #[test]
+    fn writes_cache_descriptors_as_hex_or_null() {
+        let mut cpu = Cpu {
+            cache_descriptors: Some([0x0302_0101, 0, 0, 0x0c04_0841]),
+            ..Cpu::default()
+        };
+        let mut out = String::new();
+        cpu_json(&mut out, &cpu).unwrap();
+        assert!(
+            out.ends_with(r#""cache_descriptors":["03020101","00000000","00000000","0c040841"]}"#)
+        );
+        cpu.cache_descriptors = None;
+        out.clear();
+        cpu_json(&mut out, &cpu).unwrap();
+        assert!(out.ends_with(r#""cache_descriptors":null}"#));
     }
 }
