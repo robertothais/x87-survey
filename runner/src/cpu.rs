@@ -9,7 +9,8 @@ pub struct Cpu {
     pub brand: Option<String>,
     pub microcode: Option<String>,
     pub virtualization: Option<&'static str>,
-    // CPUID leaf 2 as EAX, EBX, ECX and EDX, when the CPU reports it.
+    // CPUID leaves 1 and 2 as EAX, EBX, ECX and EDX, when the CPU reports them.
+    pub processor_info: Option<[u32; 4]>,
     pub cache_descriptors: Option<[u32; 4]>,
     // Shown on screen only; the report keeps the raw CPUID values.
     pub legacy_name: Option<&'static str>,
@@ -219,6 +220,7 @@ pub fn detect() -> Cpu {
         brand,
         microcode: None,
         virtualization,
+        processor_info: sig.map(|r| [r.eax, r.ebx, r.ecx, r.edx]),
         cache_descriptors,
     }
 }

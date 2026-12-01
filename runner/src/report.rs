@@ -81,10 +81,18 @@ fn observation(out: &mut impl Write, r: Observation) -> fmt::Result {
     )
 }
 
+// Writes CPUID registers as hex strings, or null when the CPU didn't report them.
+fn registers(out: &mut impl Write, registers: Option<[u32; 4]>) -> fmt::Result {
+    match registers {
+        Some([a, b, c, d]) => write!(out, r#"["{a:08x}","{b:08x}","{c:08x}","{d:08x}"]"#),
+        None => write!(out, "null"),
+    }
+}
+
 fn cpu_json(out: &mut impl Write, c: &Cpu) -> fmt::Result {
     write!(
         out,
-        r#"{{"vendor":{},"family":{},"model":{},"stepping":{},"brand":{},"microcode":{},"virtualization":{},"cache_descriptors":"#,
+        r#"{{"vendor":{},"family":{},"model":{},"stepping":{},"brand":{},"microcode":{},"virtualization":{},"processor_info":"#,
         json_string(&c.vendor),
         c.family,
         c.model,
@@ -93,10 +101,10 @@ fn cpu_json(out: &mut impl Write, c: &Cpu) -> fmt::Result {
         optional(c.microcode.as_deref()),
         json_string(c.virtualization.unwrap_or("unknown"))
     )?;
-    match c.cache_descriptors {
-        Some([a, b, c, d]) => write!(out, r#"["{a:08x}","{b:08x}","{c:08x}","{d:08x}"]}}"#),
-        None => write!(out, "null}}"),
-    }
+    registers(out, c.processor_info)?;
+    write!(out, r#","cache_descriptors":"#)?;
+    registers(out, c.cache_descriptors)?;
+    write!(out, "}}")
 }
 
 fn counts_json(out: &mut impl Write, op: Op, counts: &Counts) -> fmt::Result {
@@ -206,19 +214,22 @@ mod tests {
     }
 
     #[test]
-    fn writes_cache_descriptors_as_hex_or_null() {
+    fn writes_cpuid_registers_as_hex_or_null() {
         let mut cpu = Cpu {
-            cache_descriptors: Some([0x0302_0101, 0, 0, 0x0c04_0841]),
+            processor_info: Some([0x0686, 2, 0, 0x0383_fbff]),
+            cache_descriptors: Some([0x0302_0101, 0, 0, 0x0c04_0882]),
             ..Cpu::default()
         };
         let mut out = String::new();
         cpu_json(&mut out, &cpu).unwrap();
-        assert!(
-            out.ends_with(r#""cache_descriptors":["03020101","00000000","00000000","0c040841"]}"#)
-        );
+        assert!(out.ends_with(concat!(
+            r#""processor_info":["00000686","00000002","00000000","0383fbff"],"#,
+            r#""cache_descriptors":["03020101","00000000","00000000","0c040882"]}"#
+        )));
+        cpu.processor_info = None;
         cpu.cache_descriptors = None;
         out.clear();
         cpu_json(&mut out, &cpu).unwrap();
-        assert!(out.ends_with(r#""cache_descriptors":null}"#));
+        assert!(out.ends_with(r#""processor_info":null,"cache_descriptors":null}"#));
     }
 }
