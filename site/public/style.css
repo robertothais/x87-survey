@@ -98,24 +98,20 @@ table {
 }
 
 /* Shared column widths keep the results tables aligned with each other. */
-.table th:nth-child(2),
-.table th:nth-child(3) {
-  width: 4rem;
+.table th:nth-child(2) {
+  width: 8rem;
 }
 
+.table th:nth-child(3),
 .table th:nth-child(4) {
-  width: 5rem;
-}
-
-.table th:nth-child(5) {
   width: 3.5rem;
 }
 
-.table th:nth-child(6) {
+.table th:nth-child(5) {
   width: 4.5rem;
 }
 
-.table th:nth-child(7) {
+.table th:nth-child(6) {
   width: 6.5rem;
 }
 
