@@ -86,7 +86,7 @@ function cacheName(model, l2) {
     case 5:
       if (l2 === 0) return "Celeron";
       if (l2 >= 1024) return "Pentium II Xeon";
-      break;
+      return "Pentium II, Pentium II Xeon";
     // Steppings Ah-Fh, where no desktop Celeron is (Intel 243748) and every Mobile
     // Celeron has 128K (Intel 244444).
     case 6:
@@ -95,7 +95,7 @@ function cacheName(model, l2) {
       break;
     case 7:
       if (l2 >= 1024) return "Pentium III Xeon";
-      break;
+      return "Pentium III, Pentium III Xeon";
     case 8:
       if (l2 === 128) return "Celeron";
       break;
