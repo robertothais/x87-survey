@@ -102,6 +102,11 @@ function cacheName(model, l2) {
   }
 }
 
+function processorType(cpu) {
+  if (cpu.processor_info)
+    return (parseInt(cpu.processor_info[0], 16) >> 12) & 3;
+}
+
 // Intel AP-485, section 3.2.
 function intelName(cpu) {
   const { family, model, stepping, processor_info, cache_descriptors } = cpu;
@@ -109,6 +114,9 @@ function intelName(cpu) {
   // Family 6, model 6 below stepping Ah is a Celeron (Intel Mobile Pentium II
   // datasheet, section 2.4).
   if (family === 6 && model === 6 && stepping < 0xa) return "Celeron";
+  // Type 1 on model 3 is the Pentium II OverDrive (AP-485, Table 4).
+  if (family === 6 && model === 3 && processorType(cpu) === 1)
+    return "Pentium II OverDrive";
   if (family === 6 && model >= 8 && processor_info) {
     const index = parseInt(processor_info[1], 16) & 0xff;
     // Index 3 on model 11, stepping 1 is a Celeron (AP-485, Table 9).
@@ -168,11 +176,18 @@ export function cpuName(cpu) {
 // Intel family 6, model 6 is the desktop Celeron at steppings 0 and 5 (Intel
 // 243748) and the Mobile Celeron and Mobile Pentium II at Ah-Fh (Intel 244444,
 // Mobile Pentium II datasheet). The desktop Celeron is the Mendocino die; both
-// mobile parts are Dixon (Microprocessor Report, January 25, 1999).
+// mobile parts are Dixon (Microprocessor Report, January 25, 1999). Model 3 at
+// type 0 is the Pentium II (AP-485, Table 4), the Klamath (Linux intel-family.h).
 export function coreOf(cpu) {
   if (cpu.vendor === "GenuineIntel" && familyModel(cpu) === "6/6") {
     if (cpu.stepping === 0 || cpu.stepping === 5) return ["Mendocino", 1998];
     if (cpu.stepping >= 0xa) return ["Dixon", 1999];
   }
+  if (
+    cpu.vendor === "GenuineIntel" &&
+    familyModel(cpu) === "6/3" &&
+    processorType(cpu) === 0
+  )
+    return ["Klamath", 1997];
   return cores.get(cpu.vendor)?.get(familyModel(cpu)) ?? [null, null];
 }
