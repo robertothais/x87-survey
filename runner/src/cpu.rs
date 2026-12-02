@@ -35,12 +35,15 @@ impl Cpu {
 
 // Names Linux shows for CPUs without a brand string, from
 // arch/x86/kernel/cpu/intel.c and amd.c (legacy_models, and the
-// Pentium II/Celeron cache-size names in init_intel).
+// Pentium II/Celeron cache-size names in init_intel), with the Intel names
+// the results page uses where they differ (site/names.js and site/cores.js).
+// `kind` is the processor type from CPUID leaf 1.
 fn legacy_name(
     vendor: &str,
     family: u32,
     model: u32,
     stepping: u32,
+    kind: u32,
     l2: Option<u32>,
 ) -> Option<&'static str> {
     if vendor == "AuthenticAMD" {
@@ -58,13 +61,17 @@ fn legacy_name(
         return None;
     }
     let by_cache = match (family, model, l2) {
-        (6, 5, Some(0)) => Some("Celeron (Covington)"),
-        (6, 5, Some(256)) => Some("Mobile Pentium II (Dixon)"),
+        (6, 5, Some(0)) => Some("Celeron (Deschutes)"),
+        (6, 5, Some(l2)) if l2 >= 1024 => Some("Pentium II Xeon (Deschutes)"),
+        (6, 5, Some(_)) => Some("Pentium II, Pentium II Xeon (Deschutes)"),
+        (6, 6, Some(128)) if stepping >= 0xa => Some("Mobile Celeron (Dixon)"),
         (6, 6, Some(128)) => Some("Celeron (Mendocino)"),
         // Intel's Mobile Pentium II datasheet, section 2.4: model 6,
         // stepping 0Ah-0Fh and L2 descriptor 42h. Linux only checks model 5.
         (6, 6, Some(256)) if stepping >= 0xa => Some("Mobile Pentium II (Dixon)"),
         (6, 6, Some(_)) if matches!(stepping, 0 | 5) => Some("Celeron-A"),
+        (6, 7, Some(l2)) if l2 >= 1024 => Some("Pentium III Xeon (Katmai)"),
+        (6, 7, Some(_)) => Some("Pentium III, Pentium III Xeon (Katmai)"),
         (6, 8, Some(128)) => Some("Celeron (Coppermine)"),
         _ => None,
     };
@@ -80,7 +87,8 @@ fn legacy_name(
         (4, 9) => Some("486 DX/4-WB"),
         (5, 0) => Some("Pentium 60/66 A-step"),
         (5, 1) => Some("Pentium 60/66"),
-        (5, 2) => Some("Pentium 75 - 200"),
+        (5, 2) if matches!(stepping, 0xb | 0xc) => Some("Pentium (P54CS)"),
+        (5, 2) => Some("Pentium (P54C)"),
         (5, 3) => Some("OverDrive PODP5V83"),
         (5, 4) => Some("Pentium MMX"),
         (5, 7) => Some("Mobile Pentium 75 - 200"),
@@ -88,17 +96,17 @@ fn legacy_name(
         (5, 9) => Some("Quark SoC X1000"),
         (6, 0) => Some("Pentium Pro A-step"),
         (6, 1) => Some("Pentium Pro"),
+        (6, 3) if kind == 1 => Some("Pentium II OverDrive"),
         (6, 3) => Some("Pentium II (Klamath)"),
         (6, 4 | 5) => Some("Pentium II (Deschutes)"),
         (6, 6) => Some("Mobile Pentium II"),
         (6, 7) => Some("Pentium III (Katmai)"),
         (6, 8) => Some("Pentium III (Coppermine)"),
-        (6, 10) => Some("Pentium III (Cascades)"),
+        (6, 10) => Some("Pentium III Xeon (Cascades)"),
         (6, 11) => Some("Pentium III (Tualatin)"),
-        (15, 0) => Some("Pentium 4 (Unknown)"),
-        (15, 1) => Some("Pentium 4 (Willamette)"),
+        (15, 0 | 1) => Some("Pentium 4 (Willamette)"),
         (15, 2) => Some("Pentium 4 (Northwood)"),
-        (15, 4 | 5) => Some("Pentium 4 (Foster)"),
+        (15, 4) => Some("Pentium 4 (Prescott)"),
         _ => None,
     })
 }
@@ -212,7 +220,14 @@ pub fn detect() -> Cpu {
         .is_some_and(|r| r.ecx >> 31 != 0)
         .then_some("hypervisor detected");
     Cpu {
-        legacy_name: legacy_name(&vendor, family, model, stepping, l2),
+        legacy_name: legacy_name(
+            &vendor,
+            family,
+            model,
+            stepping,
+            sig.map_or(0, |r| (r.eax >> 12) & 3),
+            l2,
+        ),
         vendor,
         family,
         model,
@@ -239,37 +254,78 @@ mod tests {
     #[test]
     fn names_cpus_without_a_brand_string() {
         let intel = "GenuineIntel";
-        assert_eq!(legacy_name(intel, 5, 2, 5, None), Some("Pentium 75 - 200"));
+        assert_eq!(legacy_name(intel, 5, 2, 6, 0, None), Some("Pentium (P54C)"));
+        assert_eq!(
+            legacy_name(intel, 5, 2, 0xc, 0, None),
+            Some("Pentium (P54CS)")
+        );
         // The Mendocino Celeron and the Mobile Pentium II share family 6 model 6.
         assert_eq!(
-            legacy_name(intel, 6, 6, 5, Some(128)),
+            legacy_name(intel, 6, 6, 5, 0, Some(128)),
             Some("Celeron (Mendocino)")
         );
         assert_eq!(
-            legacy_name(intel, 6, 6, 10, Some(256)),
+            legacy_name(intel, 6, 6, 10, 0, Some(256)),
             Some("Mobile Pentium II (Dixon)")
         );
         // Below stepping 0Ah it is a Celeron, whatever the cache says.
-        assert_eq!(legacy_name(intel, 6, 6, 5, Some(256)), Some("Celeron-A"));
+        assert_eq!(legacy_name(intel, 6, 6, 5, 0, Some(256)), Some("Celeron-A"));
         assert_eq!(
-            legacy_name(intel, 6, 6, 10, Some(512)),
+            legacy_name(intel, 6, 6, 10, 0, Some(512)),
             Some("Mobile Pentium II")
         );
-        assert_eq!(legacy_name(intel, 6, 6, 5, None), Some("Mobile Pentium II"));
         assert_eq!(
-            legacy_name(intel, 6, 5, 2, Some(0)),
-            Some("Celeron (Covington)")
+            legacy_name(intel, 6, 5, 2, 0, Some(0)),
+            Some("Celeron (Deschutes)")
+        );
+        // A 512 KB L2 does not tell a Pentium II from a Pentium II Xeon.
+        assert_eq!(
+            legacy_name(intel, 6, 5, 2, 0, Some(512)),
+            Some("Pentium II, Pentium II Xeon (Deschutes)")
         );
         assert_eq!(
-            legacy_name(intel, 6, 5, 2, Some(512)),
-            Some("Pentium II (Deschutes)")
+            legacy_name(intel, 6, 5, 2, 0, Some(1024)),
+            Some("Pentium II Xeon (Deschutes)")
         );
         assert_eq!(
-            legacy_name("AuthenticAMD", 4, 15, 4, None),
+            legacy_name(intel, 6, 6, 10, 0, Some(128)),
+            Some("Mobile Celeron (Dixon)")
+        );
+        assert_eq!(
+            legacy_name(intel, 6, 7, 3, 0, Some(512)),
+            Some("Pentium III, Pentium III Xeon (Katmai)")
+        );
+        assert_eq!(
+            legacy_name(intel, 6, 7, 3, 0, Some(2048)),
+            Some("Pentium III Xeon (Katmai)")
+        );
+        assert_eq!(
+            legacy_name(intel, 6, 10, 1, 0, Some(1024)),
+            Some("Pentium III Xeon (Cascades)")
+        );
+        assert_eq!(
+            legacy_name(intel, 6, 3, 4, 0, Some(512)),
+            Some("Pentium II (Klamath)")
+        );
+        assert_eq!(
+            legacy_name(intel, 6, 3, 2, 1, Some(512)),
+            Some("Pentium II OverDrive")
+        );
+        assert_eq!(
+            legacy_name(intel, 15, 0, 7, 0, None),
+            Some("Pentium 4 (Willamette)")
+        );
+        assert_eq!(
+            legacy_name(intel, 15, 4, 1, 0, None),
+            Some("Pentium 4 (Prescott)")
+        );
+        assert_eq!(legacy_name(intel, 15, 5, 0, 0, None), None);
+        assert_eq!(
+            legacy_name("AuthenticAMD", 4, 15, 4, 0, None),
             Some("Am5x86-WB")
         );
-        assert_eq!(legacy_name("AuthenticAMD", 5, 2, 0, None), None);
-        assert_eq!(legacy_name("CyrixInstead", 5, 2, 0, None), None);
+        assert_eq!(legacy_name("AuthenticAMD", 5, 2, 0, 0, None), None);
+        assert_eq!(legacy_name("CyrixInstead", 5, 2, 0, 0, None), None);
     }
 
     #[test]
