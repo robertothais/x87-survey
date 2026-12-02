@@ -21,6 +21,8 @@ function addReport(rows, report) {
   const id = [cpu.vendor, cpu.family, cpu.model, name, core].join("|");
   const row = rows.get(id) ?? {
     vendor: cpu.vendor,
+    family: cpu.family,
+    model: cpu.model,
     name,
     core,
     year,
@@ -85,7 +87,8 @@ export async function writeSummary(bucket) {
     (a, b) =>
       rank(a) - rank(b) ||
       (a.year ?? 0) - (b.year ?? 0) ||
-      (a.core ?? "").localeCompare(b.core ?? "") ||
+      a.family - b.family ||
+      a.model - b.model ||
       (a.name ?? "").localeCompare(b.name ?? ""),
   );
   await bucket.put(
