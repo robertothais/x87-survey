@@ -179,7 +179,9 @@ export function cpuName(cpu) {
 // mobile parts are Dixon (Microprocessor Report, January 25, 1999). Model 3 at
 // type 0 is the Pentium II (AP-485, Table 4), the Klamath (Linux intel-family.h).
 // Family 5, model 2 at steppings Bh (cB1) and Ch (cC0) is the P54CS
-// (Microprocessor Report, December 4 and 25, 1995; Intel 242480).
+// (Microprocessor Report, December 4 and 25, 1995; Intel 242480). Family 6,
+// model 158 at steppings Ah-Dh is Coffee Lake (Linux intel-family.h), first
+// launched in October 2017 (Intel ARK).
 export function coreOf(cpu) {
   if (
     cpu.vendor === "GenuineIntel" &&
@@ -197,5 +199,12 @@ export function coreOf(cpu) {
     processorType(cpu) === 0
   )
     return ["Klamath", 1997];
+  if (
+    cpu.vendor === "GenuineIntel" &&
+    familyModel(cpu) === "6/158" &&
+    cpu.stepping >= 0xa &&
+    cpu.stepping <= 0xd
+  )
+    return ["Coffee Lake", 2017];
   return cores.get(cpu.vendor)?.get(familyModel(cpu)) ?? [null, null];
 }

@@ -2,9 +2,10 @@
 // vendor and family/model. A core is the die when the model identifies one die
 // (AMD's from its security guidance's model tables), otherwise the
 // microarchitecture (Intel's from Linux intel-family.h; each, when the dies'
-// differ), or the platform for Intel's hybrid chips. Sources: Linux, Intel
-// AP-485 and ARK, AMD publication 20734, revision guides and security guidance,
-// InstLatx64 CPUID dumps, and Wikipedia for older release dates.
+// differ), or the platform for Intel's hybrid chips. A 14 nm Skylake model that
+// Linux assigns one generation takes that generation's name. Sources: Linux,
+// Intel AP-485 and ARK, AMD publication 20734, revision guides and security
+// guidance, InstLatx64 CPUID dumps, and Wikipedia for older release dates.
 const byVendor = {
   GenuineIntel: {
     "5/1": ["P5", 1993],
@@ -69,9 +70,9 @@ const byVendor = {
     "6/151": ["Alder Lake", 2021],
     "6/154": ["Alder Lake", 2022],
     "6/156": ["Tremont", 2021],
-    "6/158": ["Skylake", 2017],
-    "6/165": ["Skylake", 2020],
-    "6/166": ["Skylake", 2019],
+    "6/158": ["Kaby Lake", 2017],
+    "6/165": ["Comet Lake", 2020],
+    "6/166": ["Comet Lake", 2019],
     "6/167": ["Cypress Cove", 2021],
     "6/170": ["Meteor Lake", 2023],
     "6/173": ["Granite Rapids", 2024],
