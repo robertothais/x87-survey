@@ -178,7 +178,15 @@ export function cpuName(cpu) {
 // Mobile Pentium II datasheet). The desktop Celeron is the Mendocino die; both
 // mobile parts are Dixon (Microprocessor Report, January 25, 1999). Model 3 at
 // type 0 is the Pentium II (AP-485, Table 4), the Klamath (Linux intel-family.h).
+// Family 5, model 2 at steppings Bh (cB1) and Ch (cC0) is the P54CS
+// (Microprocessor Report, December 4 and 25, 1995; Intel 242480).
 export function coreOf(cpu) {
+  if (
+    cpu.vendor === "GenuineIntel" &&
+    familyModel(cpu) === "5/2" &&
+    (cpu.stepping === 0xb || cpu.stepping === 0xc)
+  )
+    return ["P54CS", 1995];
   if (cpu.vendor === "GenuineIntel" && familyModel(cpu) === "6/6") {
     if (cpu.stepping === 0 || cpu.stepping === 5) return ["Mendocino", 1998];
     if (cpu.stepping >= 0xa) return ["Dixon", 1999];
