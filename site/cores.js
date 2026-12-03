@@ -1,11 +1,12 @@
 // Core and the launch year of the first product reporting each model, by CPUID
 // vendor and family/model. A core is the die when the model identifies one die
 // (AMD's from its security guidance and revision guides), otherwise the
-// microarchitecture (Intel's from Linux intel-family.h; each, when the dies'
-// differ), or the platform for Intel's hybrid chips. A 14 nm Skylake model that
-// Linux assigns one generation takes that generation's name. Sources: Linux,
-// Intel AP-485 and ARK, AMD publication 20734, revision guides and security
-// guidance, InstLatx64 CPUID dumps, and Wikipedia for older release dates.
+// microarchitecture (Intel's from its consolidated CPU model table, then Linux
+// intel-family.h; each, when the dies' differ), or the platform for Intel's
+// hybrid chips. A 14 nm Skylake model that Linux assigns one generation takes
+// that generation's name. Sources: Linux, Intel AP-485, ARK and CPU model
+// table, AMD publication 20734, revision guides and security guidance,
+// InstLatx64 CPUID dumps, and Wikipedia for older release dates.
 const byVendor = {
   GenuineIntel: {
     "5/1": ["P5", 1993],
@@ -75,8 +76,8 @@ const byVendor = {
     "6/166": ["Comet Lake", 2019],
     "6/167": ["Cypress Cove", 2021],
     "6/170": ["Meteor Lake", 2023],
-    "6/173": ["Granite Rapids", 2024],
-    "6/174": ["Granite Rapids", 2025],
+    "6/173": ["Redwood Cove", 2024],
+    "6/174": ["Redwood Cove", 2025],
     "6/175": ["Crestmont", 2024],
     "6/181": ["Arrow Lake", 2025],
     "6/183": ["Raptor Lake", 2022],
@@ -87,7 +88,7 @@ const byVendor = {
     "6/197": ["Arrow Lake", 2025],
     "6/198": ["Arrow Lake", 2024],
     "6/204": ["Panther Lake", 2026],
-    "6/207": ["Emerald Rapids", 2023],
+    "6/207": ["Raptor Cove", 2023],
     "6/215": ["Raptor Cove", 2026],
     "15/0": ["NetBurst", 2000],
     "15/1": ["NetBurst", 2001],
