@@ -149,7 +149,7 @@ const brandNames = table({
 function brandName(brand) {
   const known = brandNames.get(brand.trim().toLowerCase());
   if (known) return known;
-  return brand
+  const name = brand
     .replace(/\((R|TM)\)/gi, "")
     .replace(/@.*$|\([^)]*[GM]Hz[^)]*\)|[\d.]+\s*[GM]Hz/gi, "")
     .replace(/\bCPU\b/g, "")
@@ -160,6 +160,12 @@ function brandName(brand) {
     .replace(/\s(\d+-Core|Dual[- ]Core|Quad[- ]Core)?\s*Processor\b/gi, "")
     .replace(/\s+/g, " ")
     .trim();
+  // Google Cloud's Emerald Rapids machines report the brand string in capitals.
+  if (!name.startsWith("INTEL ")) return name;
+  return name.replace(
+    /\b([A-Z])([A-Z]+)\b/g,
+    (_, first, rest) => first + rest.toLowerCase(),
+  );
 }
 
 export function cpuName(cpu) {
@@ -181,7 +187,11 @@ export function cpuName(cpu) {
 // Family 5, model 2 at steppings Bh (cB1) and Ch (cC0) is the P54CS
 // (Microprocessor Report, December 4 and 25, 1995; Intel 242480). Family 6,
 // model 158 at steppings Ah-Dh is Coffee Lake (Linux intel-family.h), first
-// launched in October 2017 (Intel ARK).
+// launched in October 2017 (Intel ARK). Family 6, model 85 at steppings 5-7 is
+// Cascade Lake and at Ah-Bh Cooper Lake (Linux intel-family.h), first launched
+// in April 2019 and June 2020 (Intel ARK). Centaur family 6, model 7 at
+// steppings 0-7 is Samuel 2 and at 8-Fh Ezra (Linux longhaul.c), both first
+// launched in 2001.
 export function coreOf(cpu) {
   if (
     cpu.vendor === "GenuineIntel" &&
@@ -206,5 +216,12 @@ export function coreOf(cpu) {
     cpu.stepping <= 0xd
   )
     return ["Coffee Lake", 2017];
+  if (cpu.vendor === "GenuineIntel" && familyModel(cpu) === "6/85") {
+    if (cpu.stepping >= 5 && cpu.stepping <= 7) return ["Cascade Lake", 2019];
+    if (cpu.stepping === 0xa || cpu.stepping === 0xb)
+      return ["Cooper Lake", 2020];
+  }
+  if (cpu.vendor === "CentaurHauls" && familyModel(cpu) === "6/7")
+    return cpu.stepping < 8 ? ["Samuel 2", 2001] : ["Ezra", 2001];
   return cores.get(cpu.vendor)?.get(familyModel(cpu)) ?? [null, null];
 }

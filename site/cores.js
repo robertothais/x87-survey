@@ -1,6 +1,6 @@
 // Core and the launch year of the first product reporting each model, by CPUID
 // vendor and family/model. A core is the die when the model identifies one die
-// (AMD's from its security guidance's model tables), otherwise the
+// (AMD's from its security guidance and revision guides), otherwise the
 // microarchitecture (Intel's from Linux intel-family.h; each, when the dies'
 // differ), or the platform for Intel's hybrid chips. A 14 nm Skylake model that
 // Linux assigns one generation takes that generation's name. Sources: Linux,
@@ -180,6 +180,7 @@ const byVendor = {
     "23/160": ["Mendocino", 2022],
     "25/1": ["Milan", 2021],
     "25/8": ["Chagall", 2022],
+    "25/17": ["Genoa", 2022],
     "25/24": ["Storm Peak", 2023],
     "25/33": ["Vermeer", 2020],
     "25/68": ["Rembrandt", 2022],
@@ -189,6 +190,7 @@ const byVendor = {
     "25/117": ["Hawk Point", 2023],
     "25/120": ["Phoenix 2", 2023],
     "25/124": ["Hawk Point 2", 2023],
+    "26/2": ["Turin", 2024],
     "26/8": ["Zen 5", 2025],
     "26/36": ["Zen 5", 2024],
     "26/68": ["Zen 5", 2024],
@@ -206,7 +208,6 @@ const byVendor = {
     "5/4": ["WinChip C6", 1997],
     "5/8": ["WinChip 2", 1998],
     "6/6": ["Samuel", 2000],
-    "6/7": ["C3", 2001],
     "6/8": ["Ezra-T", 2002],
     "6/9": ["Nehemiah", 2003],
     "6/10": ["C7", 2005],
