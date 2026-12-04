@@ -1,4 +1,4 @@
-import { cores } from "./cores.js";
+import { generations } from "./generations.js";
 
 const familyModel = (cpu) => `${cpu.family}/${cpu.model}`;
 
@@ -192,36 +192,45 @@ export function cpuName(cpu) {
 // in April 2019 and June 2020 (Intel ARK). Centaur family 6, model 7 at
 // steppings 0-7 is Samuel 2 and at 8-Fh Ezra (Linux longhaul.c), both first
 // launched in 2001.
-export function coreOf(cpu) {
+const generation = (name, introduced) => ({ name, introduced });
+
+export function generationOf(cpu) {
   if (
     cpu.vendor === "GenuineIntel" &&
     familyModel(cpu) === "5/2" &&
     (cpu.stepping === 0xb || cpu.stepping === 0xc)
   )
-    return ["P54CS", 1995];
+    return generation("P54CS", 1995);
   if (cpu.vendor === "GenuineIntel" && familyModel(cpu) === "6/6") {
-    if (cpu.stepping === 0 || cpu.stepping === 5) return ["Mendocino", 1998];
-    if (cpu.stepping >= 0xa) return ["Dixon", 1999];
+    if (cpu.stepping === 0 || cpu.stepping === 5)
+      return generation("Mendocino", 1998);
+    if (cpu.stepping >= 0xa) return generation("Dixon", 1999);
   }
   if (
     cpu.vendor === "GenuineIntel" &&
     familyModel(cpu) === "6/3" &&
     processorType(cpu) === 0
   )
-    return ["Klamath", 1997];
+    return generation("Klamath", 1997);
   if (
     cpu.vendor === "GenuineIntel" &&
     familyModel(cpu) === "6/158" &&
     cpu.stepping >= 0xa &&
     cpu.stepping <= 0xd
   )
-    return ["Coffee Lake", 2017];
+    return generation("Coffee Lake", 2017);
   if (cpu.vendor === "GenuineIntel" && familyModel(cpu) === "6/85") {
-    if (cpu.stepping >= 5 && cpu.stepping <= 7) return ["Cascade Lake", 2019];
+    if (cpu.stepping >= 5 && cpu.stepping <= 7)
+      return generation("Cascade Lake", 2019);
     if (cpu.stepping === 0xa || cpu.stepping === 0xb)
-      return ["Cooper Lake", 2020];
+      return generation("Cooper Lake", 2020);
   }
   if (cpu.vendor === "CentaurHauls" && familyModel(cpu) === "6/7")
-    return cpu.stepping < 8 ? ["Samuel 2", 2001] : ["Ezra", 2001];
-  return cores.get(cpu.vendor)?.get(familyModel(cpu)) ?? [null, null];
+    return cpu.stepping < 8
+      ? generation("Samuel 2", 2001)
+      : generation("Ezra", 2001);
+  const [name, introduced] = generations
+    .get(cpu.vendor)
+    ?.get(familyModel(cpu)) ?? [null, null];
+  return generation(name, introduced);
 }

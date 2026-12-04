@@ -36,7 +36,8 @@ impl Cpu {
 // Names Linux shows for CPUs without a brand string, from
 // arch/x86/kernel/cpu/intel.c and amd.c (legacy_models, and the
 // Pentium II/Celeron cache-size names in init_intel), with the Intel names
-// the results page uses where they differ (site/names.js and site/cores.js).
+// the results page uses where they differ (site/names.js and
+// site/generations.js).
 // `kind` is the processor type from CPUID leaf 1.
 fn legacy_name(
     vendor: &str,

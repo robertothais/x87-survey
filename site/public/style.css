@@ -102,7 +102,10 @@ table {
   width: 8rem;
 }
 
-.table th:nth-child(3),
+.table th:nth-child(3) {
+  width: 5.5rem;
+}
+
 .table th:nth-child(4) {
   width: 3.5rem;
 }

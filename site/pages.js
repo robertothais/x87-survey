@@ -19,9 +19,9 @@ function percent(row) {
 
 function resultsTable(rows, differences, total) {
   const columns = [
-    ["Processor", (row) => row.name ?? "–"],
-    ["Core", (row) => row.core ?? "–"],
-    ["Since", (row) => row.year ?? "–", "num"],
+    ["CPU", (row) => row.name ?? "–"],
+    ["Generation", (row) => row.generation ?? "–"],
+    ["Introduced", (row) => row.introduced ?? "–", "num"],
     ["Runs", (row) => grouped.format(row.runs), "num"],
     ["Tests", (row) => compact.format(row.tests), "num"],
     ["Differences", differences, "num"],
@@ -98,8 +98,14 @@ export async function resultsPage(request, env) {
 
   const sum = (rows, field) =>
     rows.reduce((total, row) => total + row[field], 0);
+  // Accept the old field names until the hourly summary has been regenerated.
+  const processors = summary.processors.map((row) => ({
+    ...row,
+    generation: row.generation ?? row.core ?? null,
+    introduced: row.introduced ?? row.year ?? null,
+  }));
   const byVendor = (vendor, prefix) =>
-    summary.processors
+    processors
       .filter((row) => row.vendor === vendor)
       .map((row) => ({
         ...row,
@@ -107,14 +113,14 @@ export async function resultsPage(request, env) {
       }));
   const intel = byVendor("GenuineIntel", "Intel");
   const amd = byVendor("AuthenticAMD", "AMD");
-  const others = summary.processors.filter(
+  const others = processors.filter(
     (row) => row.vendor !== "GenuineIntel" && row.vendor !== "AuthenticAMD",
   );
   if (intel.length) {
     const total = {
       name: "Total",
-      core: "",
-      year: "",
+      generation: "",
+      introduced: "",
       runs: sum(intel, "runs"),
       tests: sum(intel, "tests"),
       differences: sum(intel, "differences"),

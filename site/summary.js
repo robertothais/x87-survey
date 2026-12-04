@@ -1,4 +1,4 @@
-import { coreOf, cpuName } from "./names.js";
+import { cpuName, generationOf } from "./names.js";
 import { instructions, isSurveyReport } from "./report.js";
 
 export async function countReports(bucket) {
@@ -16,16 +16,16 @@ export const summaryKey = "summary/results.json";
 
 function addReport(rows, report) {
   const cpu = report.run.cpu;
-  const [core, year] = coreOf(cpu);
+  const { name: generation, introduced } = generationOf(cpu);
   const name = cpuName(cpu);
-  const id = [cpu.vendor, cpu.family, cpu.model, name, core].join("|");
+  const id = [cpu.vendor, cpu.family, cpu.model, name, generation].join("|");
   const row = rows.get(id) ?? {
     vendor: cpu.vendor,
     family: cpu.family,
     model: cpu.model,
     name,
-    core,
-    year,
+    generation,
+    introduced,
     runs: 0,
     tests: 0,
     differences: 0,
@@ -82,11 +82,12 @@ export async function writeSummary(bucket) {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
 
-  const rank = (row) => (row.core === null ? 2 : row.year === null ? 1 : 0);
+  const rank = (row) =>
+    row.generation === null ? 2 : row.introduced === null ? 1 : 0;
   const processors = [...rows.values()].sort(
     (a, b) =>
       rank(a) - rank(b) ||
-      (a.year ?? 0) - (b.year ?? 0) ||
+      (a.introduced ?? 0) - (b.introduced ?? 0) ||
       a.family - b.family ||
       a.model - b.model ||
       (a.name ?? "").localeCompare(b.name ?? ""),

@@ -1,12 +1,12 @@
-// Core and the launch year of the first product reporting each model, by CPUID
-// vendor and family/model. A core is the die when the model identifies one die
-// (AMD's from its security guidance and revision guides), otherwise the
-// microarchitecture (Intel's from its consolidated CPU model table, then Linux
-// intel-family.h; each, when the dies' differ), or the platform for Intel's
-// hybrid chips. A 14 nm Skylake model that Linux assigns one generation takes
-// that generation's name. Sources: Linux, Intel AP-485, ARK and CPU model
-// table, AMD publication 20734, revision guides and security guidance,
-// InstLatx64 CPUID dumps, and Wikipedia for older release dates.
+// Generation and introduction year of the first product reporting each CPUID
+// family/model, grouped by vendor. A generation is the die when the model
+// identifies one die (AMD's from its security guidance and revision guides),
+// otherwise the microarchitecture (Intel's from its consolidated CPU model
+// table, then Linux intel-family.h; each, when the dies differ), or the platform
+// for Intel's hybrid chips. A 14 nm Skylake model that Linux assigns one
+// generation takes that generation's name. Sources: Linux, Intel AP-485, ARK
+// and CPU model table, AMD publication 20734, revision guides and security
+// guidance, InstLatx64 CPUID dumps, and Wikipedia for older release dates.
 const byVendor = {
   GenuineIntel: {
     "5/1": ["P5", 1993],
@@ -229,7 +229,7 @@ const byVendor = {
   },
 };
 
-export const cores = new Map(
+export const generations = new Map(
   Object.entries(byVendor).map(([vendor, models]) => [
     vendor,
     new Map(Object.entries(models)),
