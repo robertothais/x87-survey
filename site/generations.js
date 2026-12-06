@@ -6,7 +6,8 @@
 // for Intel's hybrid chips. A 14 nm Skylake model that Linux assigns one
 // generation takes that generation's name. Sources: Linux, Intel AP-485, ARK
 // and CPU model table, AMD publication 20734, revision guides and security
-// guidance, InstLatx64 CPUID dumps, and Wikipedia for older release dates.
+// guidance, Rise's mP6 BIOS Writer's Guide, Microprocessor Report, InstLatx64
+// CPUID dumps, and Wikipedia for older release dates.
 const byVendor = {
   GenuineIntel: {
     "5/1": ["P5", 1993],
@@ -216,8 +217,8 @@ const byVendor = {
     "6/15": ["Isaiah", 2008],
   },
   RiseRiseRise: {
-    "5/0": ["mP6", 1998],
-    "5/2": ["mP6", 1998],
+    "5/0": ["Kirin", 1998],
+    "5/2": ["Lynx", 1999],
   },
   "Geode by NSC": {
     "5/4": ["Geode GX1", 1999],
