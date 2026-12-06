@@ -29,19 +29,26 @@ function addReport(rows, report) {
     runs: 0,
     tests: 0,
     differences: 0,
+    flags: 0,
   };
   let tests = 0;
   let differences = 0;
+  let flags = 0;
   for (const op of instructions) {
     tests += report.counts[op].comparisons;
     differences += report.counts[op].mismatches;
+    flags += report.counts[op].mismatch_kinds.status_only;
   }
   const shared = Object.values(report.shared);
   tests += shared.length;
   differences += shared.filter((result) => result?.matches === false).length;
+  flags += shared.filter(
+    (result) => result?.mismatch_kind === "status_only",
+  ).length;
   row.runs++;
   row.tests += tests;
   row.differences += differences;
+  row.flags += flags;
   rows.set(id, row);
 }
 

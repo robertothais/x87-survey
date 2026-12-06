@@ -10,21 +10,26 @@ function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-function percent(row) {
-  if (!row.differences) return "0%";
-  const share = (row.differences / row.tests) * 100;
+function percent(count, row) {
+  if (!count) return "0%";
+  const share = (count / row.tests) * 100;
   if (share < 0.01) return "<0.01%";
   return `${share.toFixed(share < 0.1 ? 2 : 1)}%`;
 }
 
-function resultsTable(rows, differences, total) {
+function resultsTable(rows, format, total) {
   const columns = [
     ["CPU", (row) => row.name ?? "–"],
     ["Generation", (row) => row.generation ?? "–"],
     ["Introduced", (row) => row.introduced ?? "–", "num"],
     ["Runs", (row) => grouped.format(row.runs), "num"],
     ["Tests", (row) => compact.format(row.tests), "num"],
-    ["Differences", differences, "num"],
+    ["Differences", (row) => format(row.differences, row), "num"],
+    [
+      "Flags only",
+      (row) => (row.flags === null ? "–" : format(row.flags, row)),
+      "num",
+    ],
   ];
   const cell = (tag, kind, text) =>
     `<${tag}${kind ? ` class="${kind}"` : ""}>${escapeHtml(text)}</${tag}>`;
@@ -103,6 +108,7 @@ export async function resultsPage(request, env) {
     ...row,
     generation: row.generation ?? row.core ?? null,
     introduced: row.introduced ?? row.year ?? null,
+    flags: row.flags ?? null,
   }));
   const byVendor = (vendor, prefix) =>
     processors
@@ -124,10 +130,13 @@ export async function resultsPage(request, env) {
       runs: sum(intel, "runs"),
       tests: sum(intel, "tests"),
       differences: sum(intel, "differences"),
+      flags: intel.some((row) => row.flags === null)
+        ? null
+        : sum(intel, "flags"),
     };
     show(
       "#intel",
-      resultsTable(intel, (row) => grouped.format(row.differences), total),
+      resultsTable(intel, (count) => grouped.format(count), total),
     );
   }
   if (amd.length) show("#amd", resultsTable(amd, percent));

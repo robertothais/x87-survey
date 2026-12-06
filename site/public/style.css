@@ -118,6 +118,10 @@ table {
   width: 6.5rem;
 }
 
+.table th:nth-child(7) {
+  width: 5.5rem;
+}
+
 th,
 td {
   padding: 0.3rem 0.6rem 0.3rem 0;
