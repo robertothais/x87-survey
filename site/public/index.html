@@ -173,7 +173,8 @@
           });
           if (response.status === 201) {
             form.hidden = true;
-            status.textContent = "Thanks! We’ve received your file.";
+            status.textContent =
+              "Thanks! We’ve received your file. It will appear on the results page within the hour.";
             showSubmissionCount();
           } else if (response.status === 400 || response.status === 413) {
             status.textContent = await response.text();
