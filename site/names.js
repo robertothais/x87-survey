@@ -159,7 +159,8 @@ function brandName(brand) {
     )
     .replace(/\s(\d+-Core|Dual[- ]Core|Quad[- ]Core)?\s*Processor\b/gi, "")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    .replace(/^\d+(?:st|nd|rd|th) Gen /, "");
   // Google Cloud's Emerald Rapids machines report the brand string in capitals.
   if (!name.startsWith("INTEL ")) return name;
   return name.replace(
