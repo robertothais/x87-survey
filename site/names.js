@@ -157,7 +157,10 @@ function brandName(brand) {
       /\s(?:(?:with|w\/|\+)\s+(?:AMD\s+)?Radeon\b|Radeon\s+R\d+E?$|(?:Radeon\s+)?R\d+E?,).*$/i,
       "",
     )
-    .replace(/\s(\d+-Core|Dual[- ]Core|Quad[- ]Core)?\s*Processor\b/gi, "")
+    .replace(
+      /\s(\d+-Core|(?:Dual|Quad|Six|Eight)[- ]Core)?\s*Processor\b/gi,
+      "",
+    )
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^\d+(?:st|nd|rd|th) Gen /, "");
