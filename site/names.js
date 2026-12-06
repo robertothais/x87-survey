@@ -163,7 +163,9 @@ function brandName(brand) {
     )
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/^\d+(?:st|nd|rd|th) Gen /, "");
+    .replace(/^\d+(?:st|nd|rd|th) Gen /, "")
+    // Xeon E-2400 brand strings repeat the E: "Intel(R) Xeon(R) E E-2414".
+    .replace(/\bXeon E E-/, "Xeon E-");
   // Google Cloud's Emerald Rapids machines report the brand string in capitals.
   if (!name.startsWith("INTEL ")) return name;
   return name.replace(
