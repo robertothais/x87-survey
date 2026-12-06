@@ -9,6 +9,10 @@ body {
   background: #fff;
 }
 
+body.wide {
+  max-width: 56rem;
+}
+
 h1,
 h2 {
   line-height: 1.15;
