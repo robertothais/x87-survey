@@ -129,6 +129,15 @@ const surveyReport = z
       Object.fromEntries(instructions.map((name) => [name, counts])),
     ),
     mismatches: z.array(mismatch),
+    // Added by hand to stored reports from CPUs without CPUID. Uploads can't
+    // include it.
+    identified: z.optional(
+      z.strictObject({
+        name: z.string(),
+        generation: z.string(),
+        introduced: count,
+      }),
+    ),
   })
   .check(
     z.refine((report) =>

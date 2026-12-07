@@ -16,8 +16,9 @@ export const summaryKey = "summary/results.json";
 
 function addReport(rows, report) {
   const cpu = report.run.cpu;
-  const { name: generation, introduced } = generationOf(cpu);
-  const name = cpuName(cpu);
+  let name = cpuName(cpu);
+  let { name: generation, introduced } = generationOf(cpu);
+  if (report.identified) ({ name, generation, introduced } = report.identified);
   const id = [cpu.vendor, cpu.family, cpu.model, name, generation].join("|");
   const row = rows.get(id) ?? {
     vendor: cpu.vendor,

@@ -21,7 +21,7 @@ const vendorNames = table({
   GenuineTMx86: "Transmeta",
 });
 
-// Models sold under several names are left out.
+// Models a vendor sold as several products are left out.
 const familyModelNames = table({
   GenuineIntel: invert({
     Pentium: ["5/0", "5/1", "5/2"],
@@ -37,6 +37,17 @@ const familyModelNames = table({
     // 4/8 and 4/9 are also the Am5x86-150 (AMD publication 19720, Table 3-3).
     Am486: ["4/3", "4/7"],
     Am5x86: ["4/14", "4/15"],
+  }),
+  CyrixInstead: invert({
+    "6x86": ["5/2", "5/3"],
+    MediaGXm: ["5/4"],
+    "6x86MX": ["6/0"],
+  }),
+  CentaurHauls: invert({
+    "WinChip C6": ["5/4"],
+  }),
+  RiseRiseRise: invert({
+    mP6: ["5/0", "5/2"],
   }),
 });
 

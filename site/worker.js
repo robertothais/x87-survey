@@ -42,7 +42,7 @@ async function submit(request, env) {
       { status: 400 },
     );
   }
-  if (!isSurveyReport(report)) {
+  if (!isSurveyReport(report) || "identified" in report) {
     return new Response(
       "This file doesn’t look like an x87 Survey report. Choose results.jsn.",
       { status: 400 },
