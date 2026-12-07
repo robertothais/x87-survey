@@ -97,7 +97,7 @@ export async function writeSummary(bucket) {
       (a.introduced ?? 0) - (b.introduced ?? 0) ||
       a.family - b.family ||
       a.model - b.model ||
-      (a.name ?? "").localeCompare(b.name ?? ""),
+      (a.name ?? "").localeCompare(b.name ?? "", "en", { numeric: true }),
   );
   await bucket.put(
     summaryKey,
