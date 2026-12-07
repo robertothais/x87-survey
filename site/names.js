@@ -141,9 +141,8 @@ const brandNames = table({
   "amd-k7(tm) processor": "AMD Athlon",
   "cyrix mediagxtm mmxtm enhanced": "Cyrix MediaGX MMX Enhanced",
   "geode(tm) integrated processor by national semi":
-    "Geode Integrated Processor by National Semi",
-  "geode(tm) integrated processor by amd pcs":
-    "Geode Integrated Processor by AMD PCS",
+    "National Semiconductor Geode",
+  "geode(tm) integrated processor by amd pcs": "AMD Geode",
 });
 
 function brandName(brand) {
