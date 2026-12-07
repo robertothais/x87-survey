@@ -59,12 +59,20 @@ export async function writeSummary(bucket) {
   let cursor;
   do {
     const page = await bucket.list({ cursor });
-    for (const { key } of page.objects) {
-      if (!key.endsWith(".jsn")) continue;
-      let text;
+    const texts = await Promise.all(
+      page.objects
+        .filter(({ key }) => key.endsWith(".jsn"))
+        .map(({ key }) =>
+          bucket
+            .get(key)
+            .then((object) => object.text())
+            .catch(() => null),
+        ),
+    );
+    for (const text of texts) {
+      if (text === null) continue;
       let report;
       try {
-        text = await (await bucket.get(key)).text();
         report = JSON.parse(text);
       } catch {
         continue;
