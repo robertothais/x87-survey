@@ -157,6 +157,9 @@ const brandNames = table({
 });
 
 function brandName(brand) {
+  // A brand string ends at its first NUL. The Steam Deck's APU leaves firmware
+  // text after it.
+  brand = brand.split("\0")[0];
   const known = brandNames.get(brand.trim().toLowerCase());
   if (known) return known;
   const name = brand
